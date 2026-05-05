@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERC Contract Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f1b2d;--navy-mid:#1a2e45;
+  --gold:#c9a84c;--gold-light:#e8c97a;--gold-pale:#f5e9c8;
+  --cream:#faf8f3;--white:#fff;
+  --text:#0f1b2d;--text-mid:#3a4a5c;--text-muted:#7a8a9c;
+  --border:#e2ddd4;
+  --green:#2d6a4f;--green-bg:#eaf7ef;--green-border:#a8d5b5;
+  --red:#8b1a1a;--red-bg:#fdf0f0;--red-border:#f0c4c4;
+  --blue-bg:#eaf0fd;--blue-text:#1a3d8b;--blue-border:#b5cdf4;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;font-size:15px}
+.header{background:var(--navy);height:64px;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.logo-box{width:36px;height:36px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:13px;font-weight:600;color:var(--navy)}
+.logo-title{font-family:'Playfair Display',serif;font-size:17px;color:#fff;font-weight:500}
+.logo-sub{font-size:11px;color:rgba(255,255,255,0.4);margin-top:1px}
+.hbadge{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid rgba(201,168,76,0.35);color:var(--gold-light);background:rgba(201,168,76,0.08)}
+.progress-bar{height:3px;background:var(--border);overflow:hidden}
+.progress-fill{height:100%;background:var(--gold);transition:width 0.4s}
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 67px)}
+.sidebar{background:var(--white);border-right:1px solid var(--border);padding:1.5rem 1.25rem}
+.step-list{display:flex;flex-direction:column;gap:2px;margin-bottom:1.5rem}
+.step-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background 0.15s;border:1px solid transparent}
+.step-item.active{background:var(--gold-pale);border-color:rgba(201,168,76,0.3)}
+.step-item:hover:not(.active){background:var(--cream)}
+.step-circle{width:26px;height:26px;border-radius:50%;background:var(--border);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;transition:all 0.2s}
+.step-item.active .step-circle{background:var(--gold);color:var(--navy)}
+.step-item.done .step-circle{background:var(--green);color:#fff}
+.step-label{font-size:13px;font-weight:500;color:var(--text-muted)}
+.step-item.active .step-label,.step-item.done .step-label{color:var(--text)}
+.step-sub{font-size:11px;color:var(--text-muted);margin-top:1px}
+.sdivider{height:1px;background:var(--border);margin:1rem 0}
+.s-section{font-size:10px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+.dpill{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--cream);margin-bottom:4px}
+.ddot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s}
+.ddot.gold{background:var(--gold)}.ddot.green{background:var(--green)}
+.dname{font-size:11px;color:var(--text-mid);flex:1;line-height:1.3}
+.main{padding:2rem 2.5rem;overflow-y:auto;max-height:calc(100vh - 67px)}
+.page{display:none;animation:fi 0.2s ease}.page.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.ptitle{font-family:'Playfair Display',serif;font-size:24px;font-weight:500;color:var(--navy);margin-bottom:6px}
+.pdesc{font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:1.5rem}
+.notice{border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:1.25rem;display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.n-gold{background:var(--gold-pale);border:1px solid rgba(201,168,76,0.35);color:#5c4a1e}
+.n-blue{background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue-text)}
+.n-green{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+.notice strong{font-weight:500}
+.slabel{font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:1.25rem}
+.ucard{position:relative;border:1.5px dashed var(--border);border-radius:12px;padding:18px 12px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--white)}
+.ucard:hover{border-color:var(--gold);background:var(--gold-pale)}
+.ucard.uploaded{border-style:solid;border-color:var(--green-border);background:var(--green-bg)}
+.ucard input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ucard-icon{font-size:22px;margin-bottom:8px;display:block}
+.ucard-name{font-size:12px;font-weight:500;color:var(--text);line-height:1.3;margin-bottom:4px}
+.ucard.uploaded .ucard-name{color:var(--green)}
+.ucard-hint{font-size:10px;color:var(--text-muted);line-height:1.4}
+.ucard.uploaded .ucard-hint{color:var(--green)}
+.utag{position:absolute;top:8px;right:8px;font-size:9px;font-weight:500;padding:2px 6px;border-radius:4px}
+.t-base{background:var(--navy);color:var(--gold-light)}
+.t-p1{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.t-p2{background:var(--blue-bg);color:var(--blue-text);border:1px solid var(--blue-border)}
+.t-p3{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.t-p4{background:var(--gold-pale);color:#7a5c1e;border:1px solid rgba(201,168,76,0.4)}
+.extra-zone{border:1.5px dashed var(--border);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;position:relative;background:var(--white);transition:all 0.2s;margin-bottom:10px}
+.extra-zone:hover{border-color:var(--gold)}
+.extra-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.epills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.epill{font-size:11px;background:var(--navy);color:var(--gold-light);padding:3px 10px;border-radius:20px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:11px;font-weight:500;color:var(--text-mid);text-transform:uppercase;letter-spacing:0.5px}
+input[type=text],input[type=date],select,textarea{padding:9px 13px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--white);width:100%;outline:none;transition:border-color 0.15s,box-shadow 0.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.1)}
+textarea{resize:vertical;min-height:80px;line-height:1.6}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a8a9c' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-color:var(--white)}
+.btn{padding:10px 22px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;display:inline-flex;align-items:center;gap:8px}
+.btn:disabled{opacity:0.45;cursor:not-allowed}
+.btn-navy{background:var(--navy);color:#fff}.btn-navy:hover:not(:disabled){background:var(--navy-mid)}
+.btn-gold{background:var(--gold);color:var(--navy);font-weight:600}.btn-gold:hover:not(:disabled){background:var(--gold-light)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}.btn-outline:hover:not(:disabled){border-color:var(--navy)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover:not(:disabled){background:#1e5c3e}
+.actions{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+.ahint{font-size:12px;color:var(--text-muted)}
+.errmsg{background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--red);margin-top:10px;display:none}
+.errmsg.show{display:block}
+.gen-wrap{display:none;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;text-align:center}
+.gen-wrap.show{display:flex}
+.gen-spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:1.5rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--navy);margin-bottom:8px}
+.gen-sub{font-size:13px;color:var(--text-muted);margin-bottom:1.5rem}
+.gen-steps{display:flex;flex-direction:column;gap:8px;text-align:left;min-width:280px}
+.gstep{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-muted);transition:color 0.3s}
+.gstep.active{color:var(--text);font-weight:500}.gstep.done{color:var(--green)}
+.gdot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.suc-wrap{display:none;flex-direction:column;align-items:center;padding:2.5rem 2rem;text-align:center}
+.suc-wrap.show{display:flex}
+.suc-icon{width:64px;height:64px;background:var(--green-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:1.25rem;border:2px solid var(--green-border)}
+.suc-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--navy);margin-bottom:6px}
+.suc-sub{font-size:14px;color:var(--text-muted);margin-bottom:1.5rem;max-width:420px;line-height:1.6}
+.suc-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:1.5rem}
+.pdf-meta{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.5rem;width:100%;max-width:500px}
+.pdf-meta-title{font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:12px}
+.pdf-meta-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.pdf-meta-row:last-child{border-bottom:none}
+.pdf-meta-label{color:var(--text-muted)}
+.pdf-meta-value{color:var(--text);font-weight:500;text-align:right;max-width:240px}
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}.sidebar{display:none}.main{padding:1.25rem}
+  .fgrid{grid-template-columns:1fr}.fg.full{grid-column:1}.ugrid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-wrap">
+    <div class="logo-box">ERC</div>
+    <div><div class="logo-title">Contract Generator</div><div class="logo-sub">Digital Events · Bilingual AR / EN</div></div>
+  </div>
+  <div class="hbadge">PDF Download</div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:25%"></div></div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="step-list">
+      <div class="step-item active" id="nav-1" onclick="goTo(1)">
+        <div class="step-circle" id="sc-1">1</div>
+        <div><div class="step-label">Base Contracts</div><div class="step-sub">Devotam + ERC base docs</div></div>
+      </div>
+      <div class="step-item" id="nav-2" onclick="goTo(2)">
+        <div class="step-circle" id="sc-2">2</div>
+        <div><div class="step-label">Policy Documents</div><div class="step-sub">4 required policies</div></div>
+      </div>
+      <div class="step-item" id="nav-3" onclick="goTo(3)">
+        <div class="step-circle" id="sc-3">3</div>
+        <div><div class="step-label">Contract Details</div><div class="step-sub">Vendor, scope, dates</div></div>
+      </div>
+      <div class="step-item" id="nav-4" onclick="goTo(4)">
+        <div class="step-circle" id="sc-4">4</div>
+        <div><div class="step-label">Download PDF</div><div class="step-sub">Bilingual contract</div></div>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div class="s-section">Upload status</div>
+    <div class="dpill"><div class="ddot gold" id="dot-devotam"></div><div class="dname">Devotam Agreement</div></div>
+    <div class="dpill"><div class="ddot gold" id="dot-committed"></div><div class="dname">ERC Committed Services</div></div>
+    <div class="dpill"><div class="ddot gold" id="dot-framework"></div><div class="dname">ERC Framework Services</div></div>
+    <div class="sdivider"></div>
+    <div class="dpill"><div class="ddot" id="dot-proc"></div><div class="dname">Procurement Policy</div></div>
+    <div class="dpill"><div class="ddot" id="dot-loc"></div><div class="dname">Localisation Requirements</div></div>
+    <div class="dpill"><div class="ddot" id="dot-lc"></div><div class="dname">Local Content Policy</div></div>
+    <div class="dpill"><div class="ddot" id="dot-tech"></div><div class="dname">Tech Agreement Roadmap</div></div>
+  </div>
+
+  <div class="main">
+
+    <!-- STEP 1 -->
+    <div class="page active" id="page-1">
+      <div class="ptitle">Upload Base Contracts</div>
+      <div class="pdesc">These three documents are the highest priority — they define the structure, branding, and proprietary clauses for every contract generated.</div>
+      <div class="notice n-gold">
+        <span style="font-size:16px;flex-shrink:0">★</span>
+        <span>The <strong>Devotam Agreement</strong> sets the structure. The <strong>ERC base contracts</strong> provide logo placement, brand colors, and proprietary clauses applied to every contract.</span>
+      </div>
+      <div class="slabel">Required — upload all three</div>
+      <div class="ugrid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+        <div class="ucard" id="card-devotam"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('devotam',this)"><span class="utag t-base">Baseline</span><span class="ucard-icon">📄</span><div class="ucard-name">Devotam Agreement</div><div class="ucard-hint" id="hint-devotam">Structure & format template</div></div>
+        <div class="ucard" id="card-committed"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('committed',this)"><span class="utag t-base">Baseline</span><span class="ucard-icon">📄</span><div class="ucard-name">ERC Committed Services</div><div class="ucard-hint" id="hint-committed">Branding & proprietary clauses</div></div>
+        <div class="ucard" id="card-framework"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('framework',this)"><span class="utag t-base">Baseline</span><span class="ucard-icon">📄</span><div class="ucard-name">ERC Framework Services</div><div class="ucard-hint" id="hint-framework">Branding & proprietary clauses</div></div>
+      </div>
+      <div class="actions">
+        <span class="ahint" id="hint-s1">Upload all 3 base contracts to continue</span>
+        <button class="btn btn-navy" id="btn-1" onclick="goTo(2)" disabled>Continue to Policy Docs →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="page" id="page-2">
+      <div class="ptitle">Upload Policy Documents</div>
+      <div class="pdesc">Upload your four policy documents. Applied in priority order when drafting the contract.</div>
+      <div class="notice n-blue"><span style="font-size:16px;flex-shrink:0">ℹ</span><span>Applied after base contracts. <strong>Priority 1</strong> overrides lower priorities in any conflict.</span></div>
+      <div class="slabel">Required — upload all four</div>
+      <div class="ugrid">
+        <div class="ucard" id="card-proc"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('proc',this)"><span class="utag t-p1">Priority 1</span><span class="ucard-icon">📋</span><div class="ucard-name">Procurement Policy</div><div class="ucard-hint" id="hint-proc">Click to upload</div></div>
+        <div class="ucard" id="card-loc"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('loc',this)"><span class="utag t-p2">Priority 2</span><span class="ucard-icon">🌐</span><div class="ucard-name">Localisation Requirements</div><div class="ucard-hint" id="hint-loc">Click to upload</div></div>
+        <div class="ucard" id="card-lc"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('lc',this)"><span class="utag t-p3">Priority 3</span><span class="ucard-icon">📍</span><div class="ucard-name">Local Content Policy</div><div class="ucard-hint" id="hint-lc">Click to upload</div></div>
+        <div class="ucard" id="card-tech"><input type="file" accept=".pdf,.doc,.docx,.txt" onchange="markUp('tech',this)"><span class="utag t-p4">Priority 4</span><span class="ucard-icon">💻</span><div class="ucard-name">Tech Agreement Roadmap</div><div class="ucard-hint" id="hint-tech">Click to upload</div></div>
+      </div>
+      <div class="slabel">Additional references (optional)</div>
+      <div class="extra-zone"><input type="file" accept=".pdf,.doc,.docx,.txt" multiple onchange="addExtras(this)"><span style="font-size:20px;color:var(--text-muted)">+</span><span style="font-size:13px;color:var(--text-muted)">Upload any extra reference documents</span></div>
+      <div class="epills" id="epills"></div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="goTo(1)">← Back</button>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="ahint" id="hint-s2">Upload all 4 policy documents to continue</span>
+          <button class="btn btn-navy" id="btn-2" onclick="goTo(3)" disabled>Continue to Details →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="page" id="page-3">
+      <div class="ptitle">Contract Details</div>
+      <div class="pdesc">Fill in the contract information. All fields except Special Instructions are required.</div>
+      <div class="fgrid">
+        <div class="fg"><label>Vendor / Counterparty name</label><input type="text" id="f-vendor" placeholder="e.g. TechEvents Arabia LLC"></div>
+        <div class="fg"><label>Contract value & currency</label><input type="text" id="f-value" placeholder="e.g. SAR 250,000"></div>
+        <div class="fg full"><label>Type of digital event</label>
+          <select id="f-type"><option value="">Select event type...</option><option>Virtual Conference</option><option>Hybrid Event</option><option>Webinar Series</option><option>Live Stream Production</option><option>Digital Activation</option><option>Online Exhibition</option><option>Other</option></select>
+        </div>
+        <div class="fg full"><label>Scope of work</label><textarea id="f-scope" placeholder="Describe what the vendor is responsible for delivering..."></textarea></div>
+        <div class="fg full"><label>Key deliverables</label><textarea id="f-deliverables" placeholder="List the main deliverables expected from the vendor..."></textarea></div>
+        <div class="fg"><label>Contract start date</label><input type="date" id="f-start"></div>
+        <div class="fg"><label>Contract end date</label><input type="date" id="f-end"></div>
+        <div class="fg full"><label>Event date(s)</label><input type="text" id="f-eventdate" placeholder="e.g. 15–17 September 2025"></div>
+        <div class="fg full"><label>Special instructions <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label><textarea id="f-special" placeholder="Any specific requirements or clauses..."></textarea></div>
+      </div>
+      <div class="errmsg" id="ferr">Please fill in all required fields before continuing.</div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="goTo(2)">← Back</button>
+        <button class="btn btn-gold" onclick="startGen()">✦ Generate PDF Contract</button>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="page" id="page-4">
+      <div class="gen-wrap" id="gen-loading">
+        <div class="gen-spinner"></div>
+        <div class="gen-title">Building your contract...</div>
+        <div class="gen-sub">Generating bilingual PDF — this takes just a moment</div>
+        <div class="gen-steps">
+          <div class="gstep active" id="gs1"><div class="gdot"></div>Applying base contract structure</div>
+          <div class="gstep" id="gs2"><div class="gdot"></div>Inserting ERC branding & clauses</div>
+          <div class="gstep" id="gs3"><div class="gdot"></div>Applying policy documents</div>
+          <div class="gstep" id="gs4"><div class="gdot"></div>Drafting English version</div>
+          <div class="gstep" id="gs5"><div class="gdot"></div>Drafting Arabic version</div>
+          <div class="gstep" id="gs6"><div class="gdot"></div>Exporting to PDF</div>
+        </div>
+      </div>
+      <div class="suc-wrap" id="gen-success">
+        <div class="suc-icon">✓</div>
+        <div class="suc-title">Your contract is ready</div>
+        <div class="suc-sub">4-page bilingual PDF generated — English and Arabic versions included. Click below to download.</div>
+        <div class="suc-btns">
+          <button class="btn btn-gold" style="font-size:14px;padding:12px 28px" onclick="downloadPDF()">⬇ Download PDF Contract</button>
+          <button class="btn btn-outline" onclick="goTo(3)">Edit Details</button>
+          <button class="btn btn-navy" onclick="resetAll()">New Contract</button>
+        </div>
+        <div class="pdf-meta" id="pdf-meta"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const S={devotam:false,committed:false,framework:false,proc:false,loc:false,lc:false,tech:false};
+const extras=[];
+let CD=null,pdfDoc=null;
+
+function markUp(key,inp){
+  if(!inp.files.length)return;
+  S[key]=true;
+  const n=inp.files[0].name;
+  document.getElementById('card-'+key).classList.add('uploaded');
+  document.getElementById('hint-'+key).textContent='✓ '+n.slice(0,22)+(n.length>22?'...':'');
+  const d=document.getElementById('dot-'+key);
+  if(d)d.classList.add('green');
+  if(S.devotam&&S.committed&&S.framework){document.getElementById('btn-1').disabled=false;document.getElementById('hint-s1').textContent='All 3 base contracts uploaded ✓';}
+  if(S.proc&&S.loc&&S.lc&&S.tech){document.getElementById('btn-2').disabled=false;document.getElementById('hint-s2').textContent='All 4 policy documents uploaded ✓';}
+}
+function addExtras(inp){
+  Array.from(inp.files).forEach(f=>{if(!extras.includes(f.name))extras.push(f.name);});
+  document.getElementById('epills').innerHTML=extras.map(n=>`<div class="epill">📎 ${n.slice(0,20)}</div>`).join('');
+}
+function goTo(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+n).classList.add('active');
+  for(let i=1;i<=4;i++){
+    const nav=document.getElementById('nav-'+i),sc=document.getElementById('sc-'+i);
+    nav.classList.toggle('active',i===n);
+    if(i<n){nav.classList.add('done');sc.textContent='✓';}
+    else if(i>n){nav.classList.remove('done');sc.textContent=i;}
+    else sc.textContent=i;
+  }
+  document.getElementById('progress').style.width=(n*25)+'%';
+  window.scrollTo(0,0);
+}
+function validate(){return['f-vendor','f-value','f-type','f-scope','f-deliverables','f-start','f-end','f-eventdate'].every(id=>document.getElementById(id).value.trim());}
+function startGen(){
+  if(!validate()){document.getElementById('ferr').classList.add('show');return;}
+  document.getElementById('ferr').classList.remove('show');
+  CD={
+    vendor:document.getElementById('f-vendor').value.trim(),
+    value:document.getElementById('f-value').value.trim(),
+    type:document.getElementById('f-type').value.trim(),
+    scope:document.getElementById('f-scope').value.trim(),
+    deliverables:document.getElementById('f-deliverables').value.trim(),
+    start:document.getElementById('f-start').value,
+    end:document.getElementById('f-end').value,
+    eventdate:document.getElementById('f-eventdate').value.trim(),
+    special:document.getElementById('f-special').value.trim()||'',
+    ref:'ERC-DE-'+Date.now().toString().slice(-6),
+    date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})
+  };
+  goTo(4);
+  document.getElementById('gen-loading').classList.add('show');
+  document.getElementById('gen-success').classList.remove('show');
+  const ids=['gs1','gs2','gs3','gs4','gs5','gs6'];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i>0){document.getElementById(ids[i-1]).classList.remove('active');document.getElementById(ids[i-1]).classList.add('done');}
+    if(i<ids.length){document.getElementById(ids[i]).classList.add('active');i++;}
+    else clearInterval(iv);
+  },550);
+  setTimeout(()=>{
+    buildPDF();
+    document.getElementById('gen-loading').classList.remove('show');
+    document.getElementById('gen-success').classList.add('show');
+    renderMeta();
+  },3800);
+}
+
+function buildPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,H=297,ml=18,mr=18,pw=W-ml-mr;
+  let y=0,pageNum=1;
+
+  function chk(n){if(y+n>H-18){doc.addPage();pageNum++;drawHdr();drawFtr();y=32;}}
+  function drawHdr(){
+    doc.setFillColor(15,27,45);doc.rect(0,0,W,20,'F');
+    doc.setFillColor(201,168,76);doc.rect(0,20,W,1.5,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(201,168,76);doc.text('ERC',ml,13);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(200,200,200);
+    doc.text('الشركة العربية للخدمات  |  Digital Events Contract  |  عقد فعالية رقمية',ml+14,13);
+    doc.setFontSize(7.5);doc.setTextColor(150,150,150);doc.text('CONFIDENTIAL — سري',W-mr,13,{align:'right'});
+    y=28;
+  }
+  function drawFtr(){
+    doc.setFillColor(245,233,200);doc.rect(0,H-11,W,11,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(90,74,30);
+    doc.text('ERC  |  Ref: '+CD.ref+'  |  '+CD.date,ml,H-4);
+    doc.text('Page '+pageNum+' of 4',W-mr,H-4,{align:'right'});
+  }
+  function secTitle(en,ar){
+    chk(10);
+    doc.setFillColor(238,232,218);doc.rect(ml,y,pw,7,'F');
+    doc.setFillColor(201,168,76);doc.rect(ml,y,2.5,7,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(15,27,45);
+    doc.text(en,ml+5,y+4.8);
+    if(ar){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(100,80,30);doc.text(ar,W-mr,y+4.8,{align:'right'});}
+    y+=10;
+  }
+  function clause(num,text){
+    const lines=doc.splitTextToSize(num+'  '+text,pw-6);
+    lines.forEach((ln,i)=>{
+      chk(5);
+      doc.setFont('helvetica',i===0?'bold':'normal');doc.setFontSize(8.5);
+      doc.setTextColor(i===0?15:50,i===0?27:60,i===0?45:75);
+      doc.text(ln,ml+(i>0?8:4),y);y+=4.5;
+    });y+=1;
+  }
+  function body(text,ind){
+    const lines=doc.splitTextToSize(text,pw-(ind||0));
+    lines.forEach(ln=>{chk(5);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(50,60,75);doc.text(ln,ml+(ind||0),y);y+=4.5;});y+=1;
+  }
+  function divLine(){chk(6);doc.setDrawColor(210,200,190);doc.setLineWidth(0.25);doc.line(ml,y,W-mr,y);y+=5;}
+  function sig(label,ar,x){
+    chk(22);const bw=pw/2-8;
+    doc.setDrawColor(180,170,160);doc.setLineWidth(0.35);doc.line(x,y+13,x+bw,y+13);
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(15,27,45);doc.text(label,x,y+17);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(100,85,50);doc.text(ar,x+bw,y+17,{align:'right'});
+    doc.setFontSize(7.5);doc.setTextColor(130,130,130);doc.text('Date / التاريخ: _______________',x,y+21);
+  }
+
+  // === PAGE 1: ENGLISH ===
+  drawHdr();
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(15,27,45);doc.text('DIGITAL EVENT SERVICES CONTRACT',W/2,y,{align:'center'});y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,80,40);doc.text('عقد خدمات الفعاليات الرقمية',W/2,y,{align:'center'});y+=8;
+  doc.setFillColor(250,248,243);doc.rect(ml,y,pw,16,'F');doc.setDrawColor(226,221,212);doc.rect(ml,y,pw,16,'S');
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(15,27,45);
+  doc.text('Contract Ref:',ml+4,y+5);doc.setFont('helvetica','normal');doc.text(CD.ref,ml+26,y+5);
+  doc.setFont('helvetica','bold');doc.text('Date:',ml+4,y+11);doc.setFont('helvetica','normal');doc.text(CD.date,ml+16,y+11);
+  doc.setFont('helvetica','bold');doc.text('Event Type:',W/2+2,y+5);doc.setFont('helvetica','normal');doc.text(CD.type,W/2+22,y+5);
+  doc.setFont('helvetica','bold');doc.text('Value:',W/2+2,y+11);doc.setFont('helvetica','normal');doc.text(CD.value,W/2+14,y+11);
+  y+=20;
+  secTitle('1. Parties to the Contract','١. أطراف العقد');
+  clause('1.1','Client: ERC (الشركة العربية للخدمات), hereinafter referred to as "ERC" or "the Client".');
+  clause('1.2','Service Provider: '+CD.vendor+', hereinafter referred to as "the Service Provider".');
+  clause('1.3','Both parties agree to be bound by the terms and conditions set forth in this contract.');
+  secTitle('2. Scope of Services','٢. نطاق الخدمات');
+  clause('2.1','The Service Provider shall deliver services for the following digital event: '+CD.type+'.');
+  clause('2.2','Scope of Work:');body(CD.scope,8);
+  clause('2.3','All services must comply with the Procurement Policy, Localisation Requirements, and applicable Saudi regulations.');
+  secTitle('3. Key Deliverables','٣. المخرجات الرئيسية');
+  clause('3.1','The following deliverables are required under this contract:');body(CD.deliverables,8);
+  clause('3.2','All deliverables must meet ERC quality standards and be submitted on or before agreed milestones.');
+  secTitle('4. Contract Period & Event Dates','٤. مدة العقد وتواريخ الفعالية');
+  clause('4.1','Contract Start Date: '+CD.start);clause('4.2','Contract End Date: '+CD.end);
+  clause('4.3','Event Date(s): '+CD.eventdate);clause('4.4','Any extension must be agreed in writing by both parties prior to the original end date.');
+  secTitle('5. Contract Value & Payment Terms','٥. قيمة العقد وشروط الدفع');
+  clause('5.1','Total Contract Value: '+CD.value);
+  clause('5.2','Payment shall be made in accordance with the Payment Schedule annexed hereto (Annex A).');
+  clause('5.3','Invoices must be submitted in both Arabic and English with full supporting documentation.');
+  clause('5.4','ERC reserves the right to withhold payment in the event of material non-compliance.');
+  drawFtr();
+
+  // === PAGE 2: ENGLISH CONT ===
+  doc.addPage();pageNum=2;drawHdr();
+  secTitle('6. Technology & Platform Requirements','٦. المتطلبات التقنية');
+  clause('6.1','The Service Provider shall comply with all milestones in the Technology Agreement Roadmap.');
+  clause('6.2','Milestone 1 — Platform Setup: Completed no later than 14 days before the event date.');
+  clause('6.3','Milestone 2 — User Acceptance Testing (UAT): Completed no later than 7 days before the event.');
+  clause('6.4','Milestone 3 — Live Event Execution: Full technical support for the entire duration of the event.');
+  clause('6.5','All platforms must comply with ERC cybersecurity and data protection standards.');
+  secTitle('7. Local Content Clause','٧. بند المحتوى المحلي');
+  clause('7.1','In accordance with the Local Content Policy and Saudi Vision 2030 requirements, the Service Provider shall ensure the required minimum percentage of local content in all service delivery.');
+  clause('7.2','The Service Provider shall submit a Local Content Plan within 10 days of contract execution.');
+  clause('7.3','Local content levels shall be reported quarterly and subject to audit by ERC or its appointed representative.');
+  secTitle('8. Confidentiality','٨. السرية');
+  clause('8.1','All information exchanged under this contract is strictly confidential.');
+  clause('8.2','The Service Provider shall not disclose any ERC data, content, or business information to third parties without prior written consent.');
+  clause('8.3','This obligation survives termination or expiry of this contract for a period of five (5) years.');
+  secTitle('9. Intellectual Property','٩. الملكية الفكرية');
+  clause('9.1','All content, materials, and deliverables created under this contract are the sole property of ERC upon full payment.');
+  clause('9.2','The Service Provider warrants that deliverables do not infringe any third-party intellectual property rights.');
+  clause('9.3','The Service Provider retains no license to use ERC branding or materials beyond the scope of this contract.');
+  secTitle('10. Force Majeure','١٠. القوة القاهرة');
+  clause('10.1','Neither party shall be liable for delays caused by circumstances beyond their reasonable control.');
+  clause('10.2','The affected party must notify the other in writing within 48 hours of the force majeure event.');
+  clause('10.3','If the event persists for more than 30 days, either party may terminate with 14 days written notice.');
+  secTitle('11. Termination','١١. إنهاء العقد');
+  clause('11.1','ERC may terminate this contract for convenience with 14 days written notice.');
+  clause('11.2','ERC may terminate immediately in the event of material breach, insolvency, or failure to meet critical milestones.');
+  clause('11.3','Upon termination, the Service Provider shall deliver all completed work within 5 business days.');
+  secTitle('12. Governing Law & Dispute Resolution','١٢. القانون الواجب التطبيق');
+  clause('12.1','This contract is governed exclusively by the laws of the Kingdom of Saudi Arabia.');
+  clause('12.2','Disputes shall first be referred to senior management for amicable resolution within 30 days.');
+  clause('12.3','Unresolved disputes shall be referred to the competent courts of the Kingdom of Saudi Arabia.');
+  if(CD.special){secTitle('13. Special Instructions','١٣. تعليمات خاصة');body(CD.special,4);}
+  divLine();
+  chk(30);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(15,27,45);doc.text('Signatures — التوقيعات',ml,y);y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(80,90,100);
+  doc.text('By signing below, both parties confirm they have read, understood, and agreed to all terms of this contract.',ml,y);y+=8;
+  sig('ERC Authorised Representative','ممثل ERC المفوض',ml);
+  sig('Service Provider Representative','ممثل مزود الخدمة',ml+pw/2+5);
+  y+=26;drawFtr();
+
+  // === PAGE 3: ARABIC ===
+  doc.addPage();pageNum=3;drawHdr();
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(15,27,45);doc.text('عقد خدمات الفعاليات الرقمية',W/2,y,{align:'center'});y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,80,40);doc.text('DIGITAL EVENT SERVICES CONTRACT',W/2,y,{align:'center'});y+=8;
+  doc.setFillColor(250,248,243);doc.rect(ml,y,pw,16,'F');doc.setDrawColor(226,221,212);doc.rect(ml,y,pw,16,'S');
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(15,27,45);
+  doc.text('رقم العقد: '+CD.ref,W-mr,y+5,{align:'right'});doc.text('التاريخ: '+CD.date,W-mr,y+11,{align:'right'});
+  doc.text('نوع الفعالية: '+CD.type,ml,y+5);doc.text('القيمة: '+CD.value,ml,y+11);y+=20;
+
+  function arSec(en,ar){chk(10);doc.setFillColor(238,232,218);doc.rect(ml,y,pw,7,'F');doc.setFillColor(201,168,76);doc.rect(W-mr-2.5,y,2.5,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(15,27,45);doc.text(ar,W-mr,y+4.8,{align:'right'});if(en){doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(80,80,80);doc.text(en,ml,y+4.8);}y+=10;}
+  function arCl(num,text){const lines=doc.splitTextToSize(num+'  '+text,pw-6);lines.forEach((ln,i)=>{chk(5);doc.setFont('helvetica',i===0?'bold':'normal');doc.setFontSize(8.5);doc.setTextColor(40,50,60);doc.text(ln,W-mr,y,{align:'right'});y+=4.5;});y+=1;}
+
+  arSec('1. Parties','١. أطراف العقد');
+  arCl('١.١','العميل: الشركة العربية للخدمات (ERC)، يُشار إليها فيما يلي بـ "ERC" أو "العميل".');
+  arCl('١.٢','مزود الخدمة: '+CD.vendor+'، يُشار إليه فيما يلي بـ "مزود الخدمة".');
+  arCl('١.٣','يوافق الطرفان على الالتزام بجميع الشروط والأحكام المنصوص عليها في هذا العقد.');
+  arSec('2. Scope','٢. نطاق الخدمات');
+  arCl('٢.١','يلتزم مزود الخدمة بتقديم خدمات الفعالية الرقمية التالية: '+CD.type+'.');
+  arCl('٢.٢','نطاق العمل: '+CD.scope);
+  arCl('٢.٣','يجب أن تمتثل جميع الخدمات لسياسة المشتريات ومتطلبات التوطين والأنظمة السعودية المعمول بها.');
+  arSec('3. Deliverables','٣. المخرجات الرئيسية');
+  arCl('٣.١','المخرجات المطلوبة بموجب هذا العقد: '+CD.deliverables);
+  arCl('٣.٢','يجب أن تستوفي المخرجات معايير جودة ERC وأن تُسلَّم في المواعيد المتفق عليها.');
+  arSec('4. Period','٤. مدة العقد');
+  arCl('٤.١','تاريخ بدء العقد: '+CD.start);arCl('٤.٢','تاريخ انتهاء العقد: '+CD.end);
+  arCl('٤.٣','تاريخ/تواريخ الفعالية: '+CD.eventdate);arCl('٤.٤','يجب الاتفاق على أي تمديد كتابياً قبل تاريخ الانتهاء الأصلي.');
+  arSec('5. Value','٥. قيمة العقد وشروط الدفع');
+  arCl('٥.١','إجمالي قيمة العقد: '+CD.value);
+  arCl('٥.٢','يتم الدفع وفقاً لجدول الدفعات المرفق بهذا العقد (الملحق أ).');
+  arCl('٥.٣','يجب تقديم الفواتير باللغتين العربية والإنجليزية مع كامل الوثائق الداعمة.');
+  arSec('6. Technology','٦. المتطلبات التقنية');
+  arCl('٦.١','يلتزم مزود الخدمة بجميع المعالم الواردة في خارطة طريق اتفاقية التقنية.');
+  arCl('٦.٢','المعلم الأول — إعداد المنصة: يكتمل قبل ١٤ يوماً من تاريخ الفعالية.');
+  arCl('٦.٣','المعلم الثاني — اختبار القبول: يكتمل قبل ٧ أيام من تاريخ الفعالية.');
+  arCl('٦.٤','المعلم الثالث — تنفيذ الفعالية المباشرة: دعم تقني كامل طوال مدة الفعالية.');
+  arSec('7. Local Content','٧. بند المحتوى المحلي');
+  arCl('٧.١','وفقاً لسياسة المحتوى المحلي ومتطلبات رؤية ٢٠٣٠، يلتزم مزود الخدمة بضمان نسبة المحتوى المحلي المطلوبة في تقديم الخدمات.');
+  arCl('٧.٢','يقدم مزود الخدمة خطة المحتوى المحلي خلال ١٠ أيام من تنفيذ العقد.');
+  arCl('٧.٣','تُرفع تقارير المحتوى المحلي ربع سنوياً وتخضع للتدقيق من قِبل ERC.');
+  drawFtr();
+
+  // === PAGE 4: ARABIC CONT ===
+  doc.addPage();pageNum=4;drawHdr();
+  arSec('8. Confidentiality','٨. السرية');
+  arCl('٨.١','جميع المعلومات المتبادلة بموجب هذا العقد سرية تماماً.');
+  arCl('٨.٢','لا يجوز لمزود الخدمة الإفصاح عن أي بيانات أو معلومات تجارية لـ ERC لأطراف ثالثة دون موافقة خطية مسبقة.');
+  arCl('٨.٣','يسري هذا الالتزام بعد إنهاء العقد لمدة خمس (٥) سنوات.');
+  arSec('9. IP','٩. الملكية الفكرية');
+  arCl('٩.١','جميع المحتويات والمواد والمخرجات المُنشأة بموجب هذا العقد ملك حصري لـ ERC عند اكتمال الدفع.');
+  arCl('٩.٢','يضمن مزود الخدمة أن المخرجات لا تنتهك أي حقوق ملكية فكرية لأطراف ثالثة.');
+  arSec('10. Force Majeure','١٠. القوة القاهرة');
+  arCl('١٠.١','لا يتحمل أي طرف المسؤولية عن التأخير الناجم عن ظروف خارجة عن إرادته المعقولة.');
+  arCl('١٠.٢','يجب إخطار الطرف الآخر كتابياً خلال ٤٨ ساعة من وقوع حدث القوة القاهرة.');
+  arCl('١٠.٣','إذا استمر الحدث أكثر من ٣٠ يوماً، يجوز لأي من الطرفين إنهاء العقد بإشعار ١٤ يوماً.');
+  arSec('11. Termination','١١. إنهاء العقد');
+  arCl('١١.١','يجوز لـ ERC إنهاء هذا العقد ملاءمةً مع إشعار خطي مدته ١٤ يوماً.');
+  arCl('١١.٢','يجوز لـ ERC الإنهاء الفوري في حالة الإخلال الجوهري أو الإعسار أو الإخفاق في تحقيق المعالم الحرجة.');
+  arCl('١١.٣','عند الإنهاء، يُسلِّم مزود الخدمة جميع الأعمال المكتملة خلال ٥ أيام عمل.');
+  arSec('12. Governing Law','١٢. القانون الواجب التطبيق');
+  arCl('١٢.١','يخضع هذا العقد حصرياً لأنظمة المملكة العربية السعودية.');
+  arCl('١٢.٢','تُحال النزاعات أولاً إلى الإدارة العليا للتسوية الودية خلال ٣٠ يوماً.');
+  arCl('١٢.٣','تُحال النزاعات غير المحسومة إلى المحاكم المختصة في المملكة العربية السعودية.');
+  if(CD.special){arSec('13. Special','١٣. تعليمات خاصة');const lines=doc.splitTextToSize(CD.special,pw-6);lines.forEach(ln=>{chk(5);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(50,60,75);doc.text(ln,W-mr,y,{align:'right'});y+=4.5;});y+=2;}
+  divLine();
+  chk(30);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(15,27,45);doc.text('التوقيعات — Signatures',W-mr,y,{align:'right'});y+=7;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(80,90,100);
+  doc.text('بالتوقيع أدناه، يُقرّ الطرفان بأنهما قد قرآ وفهما ووافقا على جميع شروط هذا العقد.',W-mr,y,{align:'right'});y+=9;
+  sig('ERC Authorised Representative','ممثل ERC المفوض',ml);
+  sig('Service Provider Representative','ممثل مزود الخدمة',ml+pw/2+5);
+  drawFtr();
+
+  pdfDoc=doc;
+}
+
+function renderMeta(){
+  document.getElementById('pdf-meta').innerHTML=`
+    <div class="pdf-meta-title">Contract summary</div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Reference</span><span class="pdf-meta-value">${CD.ref}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Vendor</span><span class="pdf-meta-value">${CD.vendor}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Event type</span><span class="pdf-meta-value">${CD.type}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Contract value</span><span class="pdf-meta-value">${CD.value}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Period</span><span class="pdf-meta-value">${CD.start} → ${CD.end}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Event date(s)</span><span class="pdf-meta-value">${CD.eventdate}</span></div>
+    <div class="pdf-meta-row"><span class="pdf-meta-label">Pages</span><span class="pdf-meta-value">4 pages · English + Arabic</span></div>
+  `;
+}
+
+function downloadPDF(){
+  if(!pdfDoc)return;
+  const v=CD.vendor.replace(/[^a-z0-9]/gi,'_').slice(0,18);
+  pdfDoc.save('ERC_Contract_'+CD.ref+'_'+v+'.pdf');
+}
+
+function resetAll(){
+  Object.keys(S).forEach(k=>S[k]=false);
+  extras.length=0;CD=null;pdfDoc=null;
+  ['devotam','committed','framework','proc','loc','lc','tech'].forEach(k=>{
+    document.getElementById('card-'+k).classList.remove('uploaded');
+    const h=document.getElementById('hint-'+k);
+    if(h)h.textContent=['devotam'].includes(k)?'Structure & format template':['committed','framework'].includes(k)?'Branding & proprietary clauses':'Click to upload';
+    const d=document.getElementById('dot-'+k);if(d)d.classList.remove('green');
+  });
+  document.getElementById('epills').innerHTML='';
+  document.getElementById('btn-1').disabled=true;document.getElementById('btn-2').disabled=true;
+  document.getElementById('hint-s1').textContent='Upload all 3 base contracts to continue';
+  document.getElementById('hint-s2').textContent='Upload all 4 policy documents to continue';
+  ['f-vendor','f-value','f-scope','f-deliverables','f-start','f-end','f-eventdate','f-special'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-type').value='';document.getElementById('ferr').classList.remove('show');
+  document.getElementById('gen-loading').classList.remove('show');document.getElementById('gen-success').classList.remove('show');
+  goTo(1);
+}
+</script>
+</body>
+</html>
